@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { sb } from '@/lib/sb';
+import { mensajeError } from '@/lib/errores';
 import { PORTAL_URL } from '@/lib/env';
 import LogoMarca from '@/components/LogoMarca';
 
@@ -17,7 +18,7 @@ export default function Marco({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [u, setU] = useState<{ uid: string; email: string } | null | undefined>(undefined);
   const [menu, setMenu] = useState<Menu | null>(null);
-  const [falla, setFalla] = useState(false);
+  const [falla, setFalla] = useState('');
   const publica = ruta === '/ingresar';
 
   useEffect(() => {
@@ -28,7 +29,7 @@ export default function Marco({ children }: { children: React.ReactNode }) {
   const uid = u?.uid;
   const refrescar = useCallback(() => {
     if (!uid) return;
-    sb.rpc('erp_menu').then(({ data, error }) => { if (error) setFalla(true); else { setFalla(false); setMenu(data as Menu); } });
+    sb.rpc('erp_menu').then(({ data, error }) => { if (error) setFalla(mensajeError(error)); else { setFalla(''); setMenu(data as Menu); } });
   }, [uid]);
   useEffect(() => { setMenu(null); refrescar(); }, [refrescar]);
   useEffect(() => {
@@ -52,7 +53,7 @@ export default function Marco({ children }: { children: React.ReactNode }) {
       </header>
       <main className="wrap">
         {publica ? children
-          : falla ? <div className="card vacio"><h2>No pudimos cargar tus datos</h2><p>Revisa tu conexión e intenta de nuevo.</p><button className="btn" type="button" onClick={refrescar}>Reintentar</button></div>
+          : falla ? <div className="card vacio"><h2>No pudimos cargar tus datos</h2><p>{falla}</p><button className="btn" type="button" onClick={refrescar}>Reintentar</button></div>
           : u && menu ? <Ctx.Provider value={{ ...u, menu, refrescar }}>{children}</Ctx.Provider>
           : <p className="muted" role="status">Cargando…</p>}
       </main>
